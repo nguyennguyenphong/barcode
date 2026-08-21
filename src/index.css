@@ -66,6 +66,27 @@ html, body, #root {
   }
 }
 
+/* Camera Video Stream Fitting & Scaling Fix */
+#reader {
+  width: 100% !important;
+  height: 100% !important;
+  border: none !important;
+  background: #000000 !important;
+  overflow: hidden !important;
+  border-radius: 8px !important;
+}
+
+#reader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 8px !important;
+}
+
+#reader canvas {
+  display: none !important;
+}
+
 /* Custom Scanner Laser Animation for Camera view */
 @keyframes scanner-laser {
   0%, 100% {
