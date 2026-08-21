@@ -1,0 +1,6 @@
+{
+  "name": "barcode-nguyennhatquynh",
+  "framework": "vite",
+  "buildCommand": "pnpm run build",
+  "outputDirectory": "dist"
+}

@@ -16,12 +16,25 @@ export default function App() {
         token: {
           colorPrimary: '#1677ff',
           borderRadius: 8,
+          controlHeight: 38,
+          fontSize: 14,
           fontFamily: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`,
+        },
+        components: {
+          Input: {
+            controlHeight: 40,
+          },
+          Select: {
+            controlHeight: 40,
+          },
+          Button: {
+            controlHeight: 40,
+          },
         },
       }}
     >
-      <Layout style={{ height: '100vh', width: '100vw', overflow: 'hidden', background: '#f5f5f5' }}>
-        <Content style={{ padding: '16px 24px', height: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+      <Layout className="app-layout" style={{ minHeight: '100vh', width: '100vw', background: '#f5f5f5' }}>
+        <Content style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', maxWidth: 1280, margin: '0 auto', width: '100%' }}>
           {/* Header Bar */}
           <div style={{ 
             display: 'flex', 
@@ -67,7 +80,7 @@ export default function App() {
           </div>
 
           {/* Main Tab Content */}
-          <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+          <div style={{ flex: 1, minHeight: 0 }}>
             {activeTab === 'generate' ? <GeneratorTab /> : <ScannerTab />}
           </div>
         </Content>

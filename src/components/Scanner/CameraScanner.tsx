@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { Card, Button, Select, Alert, Typography, Flex } from 'antd';
 import { CameraOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 
 const { Text, Title } = Typography;
 
@@ -14,6 +14,20 @@ interface CameraScannerProps {
   setCameraError: (err: string) => void;
 }
 
+const SUPPORTED_FORMATS = [
+  Html5QrcodeSupportedFormats.QR_CODE,
+  Html5QrcodeSupportedFormats.EAN_13,
+  Html5QrcodeSupportedFormats.EAN_8,
+  Html5QrcodeSupportedFormats.UPC_A,
+  Html5QrcodeSupportedFormats.UPC_E,
+  Html5QrcodeSupportedFormats.CODE_128,
+  Html5QrcodeSupportedFormats.CODE_39,
+  Html5QrcodeSupportedFormats.CODE_93,
+  Html5QrcodeSupportedFormats.CODABAR,
+  Html5QrcodeSupportedFormats.ITF,
+  Html5QrcodeSupportedFormats.DATA_MATRIX,
+];
+
 export const CameraScanner: React.FC<CameraScannerProps> = ({
   isScanning,
   setIsScanning,
@@ -24,6 +38,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const [cameras, setCameras] = useState<any[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string>('');
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
+
+  // Throttling refs to allow smooth continuous scanning without audio spamming
+  const lastScanTimeRef = useRef<number>(0);
+  const lastScanTextRef = useRef<string>('');
 
   const startCamera = async () => {
     setCameraError('');
@@ -36,19 +54,18 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         const backCamera = devices.find(device => 
           device.label.toLowerCase().includes('back') || 
           device.label.toLowerCase().includes('rear') ||
-          device.label.toLowerCase().includes('sau')
+          device.label.toLowerCase().includes('sau') ||
+          device.label.toLowerCase().includes('environment')
         );
         const defaultCamId = backCamera ? backCamera.id : devices[0].id;
         setSelectedCameraId(defaultCamId);
         
         initHtml5QrCode(defaultCamId);
       } else {
-        setCameraError('Không tìm thấy thiết bị camera nào.');
-        setIsScanning(false);
+        launchScanner(null);
       }
     } catch (err: any) {
-      setCameraError(`Không thể truy cập camera: ${err.message || err}`);
-      setIsScanning(false);
+      launchScanner(null);
     }
   };
 
@@ -64,30 +81,53 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     }
   };
 
-  const launchScanner = (cameraId: string) => {
-    const scanner = new Html5Qrcode("reader");
-    html5QrCodeRef.current = scanner;
-    
-    scanner.start(
-      cameraId,
-      {
-        fps: 10,
-        qrbox: (width, height) => {
-          const minEdge = Math.min(width, height);
-          const size = Math.floor(minEdge * 0.7);
-          return { width: size, height: size * 0.6 };
+  const launchScanner = (cameraId: string | null) => {
+    try {
+      const scanner = new Html5Qrcode("reader", {
+        formatsToSupport: SUPPORTED_FORMATS,
+        verbose: false,
+        experimentalFeatures: {
+          useBarCodeDetectorIfSupported: true
+        }
+      });
+      html5QrCodeRef.current = scanner;
+      
+      const cameraConfig = cameraId 
+        ? { deviceId: { exact: cameraId } } 
+        : { facingMode: "environment" };
+
+      scanner.start(
+        cameraConfig,
+        {
+          fps: 15,
+          qrbox: (viewfinderWidth, viewfinderHeight) => {
+            const width = Math.floor(viewfinderWidth * 0.85);
+            const height = Math.floor(viewfinderHeight * 0.55);
+            return { width: Math.max(width, 200), height: Math.max(height, 120) };
+          }
         },
-        aspectRatio: 1.0
-      },
-      (decodedText, decodedResult) => {
-        onScanSuccess(decodedText, decodedResult);
-        stopCamera();
-      },
-      () => {}
-    ).catch(err => {
-      setCameraError(`Lỗi máy quét: ${err}`);
+        (decodedText, decodedResult) => {
+          const now = Date.now();
+          // Throttle duplicate scans within 1.5 seconds so continuous camera stream stays active & clean
+          if (decodedText === lastScanTextRef.current && (now - lastScanTimeRef.current) < 1500) {
+            return;
+          }
+
+          lastScanTimeRef.current = now;
+          lastScanTextRef.current = decodedText;
+          
+          // Trigger scan success handler without closing camera
+          onScanSuccess(decodedText, decodedResult);
+        },
+        () => {}
+      ).catch(err => {
+        setCameraError(`Không thể đọc luồng camera: ${err}`);
+        setIsScanning(false);
+      });
+    } catch (err: any) {
+      setCameraError(`Lỗi khởi tạo máy quét: ${err.message || err}`);
       setIsScanning(false);
-    });
+    }
   };
 
   const stopCamera = async () => {
@@ -120,10 +160,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       <Flex justify="space-between" align="center" style={{ marginBottom: 12 }}>
         <div>
           <Title level={5} style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-            <CameraOutlined style={{ color: '#722ed1' }} /> Quét mã qua Camera
+            <CameraOutlined style={{ color: '#722ed1' }} /> Quét mã liên tục qua Camera
           </Title>
           <Text type="secondary" style={{ fontSize: 12 }}>
-            Đặt mã trước camera để tự động giải mã.
+            Camera mở liên tục tự động nhận diện mã vạch và QR code.
           </Text>
         </div>
 
@@ -160,7 +200,8 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       {/* Camera View Area */}
       <div style={{
         position: 'relative',
-        height: 240,
+        minHeight: 280,
+        flex: 1,
         borderRadius: 8,
         overflow: 'hidden',
         background: '#000',
@@ -183,7 +224,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             <div style={{
               border: '2px dashed #52c41a',
               borderRadius: 8,
-              width: '70%',
+              width: '85%',
               height: '55%',
               position: 'relative'
             }}>
@@ -204,9 +245,9 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             background: 'rgba(0,0,0,0.85)',
             padding: 16
           }}>
-            <CameraOutlined style={{ fontSize: 40, marginBottom: 8, color: '#595959' }} />
+            <CameraOutlined style={{ fontSize: 44, marginBottom: 12, color: '#595959' }} />
             <Text type="secondary" style={{ color: '#bfbfbf', fontSize: 13 }}>
-              Nhấp "Bật Camera" để khởi động ống kính.
+              Nhấp "Bật Camera" để cấp quyền và khởi động ống kính quét liên tục.
             </Text>
           </div>
         )}

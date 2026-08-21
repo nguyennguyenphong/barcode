@@ -50,12 +50,17 @@ export const GeneratorTab: React.FC = () => {
 
   return (
     <Row gutter={[16, 16]} style={{ height: '100%', minHeight: 0 }}>
-      {/* Left Column - Form Inputs */}
-      <Col xs={24} lg={13} style={{ height: '100%', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Realtime Preview (First on Mobile, Second on Desktop) */}
+      <Col xs={{ span: 24, order: 1 }} lg={{ span: 11, order: 2 }} style={{ height: '100%' }}>
+        <PreviewCard config={config} resetConfig={resetConfig} />
+      </Col>
+
+      {/* Form Inputs (Second on Mobile, First on Desktop) */}
+      <Col xs={{ span: 24, order: 2 }} lg={{ span: 13, order: 1 }} style={{ height: '100%', overflowY: 'auto' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Step 1: Code Type & Input */}
-          <Card>
-            <Text strong style={{ fontSize: 15, color: '#1677ff', display: 'block', marginBottom: 12 }}>
+          <Card bodyStyle={{ padding: '12px 16px' }}>
+            <Text strong style={{ fontSize: 14, color: '#1677ff', display: 'block', marginBottom: 8 }}>
               1. Loại mã & Dữ liệu
             </Text>
 
@@ -86,18 +91,13 @@ export const GeneratorTab: React.FC = () => {
           </Card>
 
           {/* Step 2: Customization */}
-          <Card>
-            <Text strong style={{ fontSize: 15, color: '#1677ff', display: 'block', marginBottom: 12 }}>
+          <Card bodyStyle={{ padding: '12px 16px' }}>
+            <Text strong style={{ fontSize: 14, color: '#1677ff', display: 'block', marginBottom: 8 }}>
               2. Tùy chỉnh thiết kế
             </Text>
             <CustomizeForm config={config} updateConfig={updateConfig} />
           </Card>
         </div>
-      </Col>
-
-      {/* Right Column - Realtime Preview */}
-      <Col xs={24} lg={11} style={{ height: '100%' }}>
-        <PreviewCard config={config} resetConfig={resetConfig} />
       </Col>
     </Row>
   );
